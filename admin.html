@@ -17,7 +17,7 @@ textarea{min-height:110px}
 button{background:linear-gradient(135deg,#ff4d7e,#c2185b);color:#fff;border:none;padding:14px 22px;border-radius:999px;font-size:1.05rem;cursor:pointer;margin:8px 4px;width:100%}
 button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.thumbs figure{margin:0;position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:12px}
+.thumbs figure{margin:0;position:relative;width:118px}.thumbs input{margin-top:5px;padding:7px;font-size:.85rem;text-align:center}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:12px}
 .thumbs button{position:absolute;top:-8px;left:-8px;width:26px;height:26px;padding:0;font-size:.8rem}
 #linkOut{word-break:break-all;background:#fff0f5;border-radius:12px;padding:12px;font-size:.85rem}
 .warn{color:#b26a00;font-weight:700}.ok{color:#1b7a43;font-weight:700}
@@ -71,6 +71,10 @@ h1,h2,h3{font-family:Amiri,Cairo,serif}
   <label>رسائل إضافية (كل رسالة في سطر، أو افصل بينها بسطر فاضي)</label>
   <textarea id="extraMessages" placeholder="رسالة تانية...&#10;&#10;رسالة تالتة..."></textarea>
   <label>تاريخ بداية العلاقة</label><input id="start" type="date">
+  <label>موعد فتح الهدية (عدّ تنازلي — اختياري)</label><input id="openAt" type="datetime-local">
+  <p class="note">لو اخترت موعداً في المستقبل، حتشوف الحبيبة شاشة عدّ تنازلي أنيقة، والهدية ما حتتفتح إلا في الموعد. سيبو فاضي لو عايزها تتفتح طوالي.</p>
+  <label>عنوان المناسبة (يظهر فوق العد التنازلي)</label><input id="occasion" placeholder="مثال: العد التنازلي لعيد ميلادك 2027">
+  <label>السؤال الختامي المرح</label><input id="finalQuestion" placeholder="نكمل سوا؟" value="نكمل سوا؟">
   <label>كلمة سر موقع الهدية (الحبيبة تدخلها عشان تفتح الهدية)</label><input id="password" placeholder="مثال: بحبك">
   <label>اللون / الثيم</label>
   <select id="theme"><option value="pink">وردي رومانسي</option><option value="purple">بنفسجي</option><option value="gold">ذهبي</option><option value="blue">أزرق ليلي</option></select>
@@ -215,7 +219,9 @@ function collect(){
   var links=$('videoLinks').value.split(/\n/).map(function(x){return x.trim();}).filter(Boolean)
     .map(function(src,i){return {name:'فيديو '+(i+1),src:src};});
   return{from:$('from').value.trim(),to:$('to').value.trim(),message:$('message').value,
-  messages:extra,start:$('start').value,password:$('password').value.trim(),theme:$('theme').value,
+  messages:extra,start:$('start').value,openAt:$('openAt').value,occasion:$('occasion').value.trim(),
+  finalQuestion:$('finalQuestion').value.trim()||'نكمل سوا؟',
+  password:$('password').value.trim(),theme:$('theme').value,
   music:musicData||$('music').value.trim(),photos:photos,
   videos:videoFiles.concat(links),voices:voiceFiles};}
 function totalMediaMB(d){
@@ -228,14 +234,17 @@ function renderPreview(){
   $('preview').className=d.theme==='pink'?'':'theme-'+d.theme;
   if(d.start){var days=Math.max(0,Math.floor((Date.now()-new Date(d.start+'T00:00:00'))/86400000));
     $('pvDays').textContent='❤️ '+days+' يوم من الحب';}else $('pvDays').textContent='';
-  $('pvPhotos').innerHTML=photos.map(function(s){return '<img src="'+s+'">';}).join('')
+  $('pvPhotos').innerHTML=photos.map(function(p){return '<img src="'+p.src+'">';}).join('')
     +'<p>'+(videoFiles.length?'🎬 '+videoFiles.length+' فيديو ':'')+(voiceFiles.length?'🎙️ '+voiceFiles.length+' ريكورد ':'')+(musicData?'🎵 موسيقى مرفوعة':'')+'</p>';
-  $('thumbs').innerHTML=photos.map(function(s,i){
-    return '<figure><img src="'+s+'"><button data-i="'+i+'" title="حذف">✕</button></figure>';}).join('');
+  $('thumbs').innerHTML=photos.map(function(p,i){
+    return '<figure><img src="'+p.src+'"><button data-i="'+i+'" title="حذف">✕</button>'
+      +'<input data-cap="'+i+'" placeholder="تعليق / شهر" value="'+String(p.caption||'').replace(/"/g,'&quot;')+'"></figure>';}).join('');
   Array.prototype.forEach.call($('thumbs').querySelectorAll('button'),function(b){
     b.addEventListener('click',function(){photos.splice(+b.dataset.i,1);renderPreview();});});
+  Array.prototype.forEach.call($('thumbs').querySelectorAll('input[data-cap]'),function(inp){
+    inp.addEventListener('input',function(){photos[+inp.dataset.cap].caption=inp.value;});});
 }
-['from','to','message','extraMessages','start','password','theme','music','videoLinks'].forEach(function(id){
+['from','to','message','extraMessages','start','openAt','occasion','finalQuestion','password','theme','music','videoLinks'].forEach(function(id){
   $(id).addEventListener('input',renderPreview);});
 function compressImage(file){
   return new Promise(function(res,rej){
@@ -250,7 +259,7 @@ function compressImage(file){
 }
 $('photos').addEventListener('change',async function(e){
   for(var i=0;i<e.target.files.length;i++){
-    try{photos.push(await compressImage(e.target.files[i]));}catch(err){}
+    try{photos.push({src:await compressImage(e.target.files[i]),caption:''});}catch(err){}
   }
   renderPreview();
   $('status').innerHTML='<span class="ok">اتضافت '+photos.length+' صورة بعد الضغط التلقائي ✅</span>';
@@ -359,54 +368,42 @@ $('aiUndo').addEventListener('click',function(){
   renderPreview();
   $('status').innerHTML='<span class="ok">رجعنا لرسالتك الأصلية.</span>';
 });
-function standaloneHtml(d){
+/*STANDALONE-LOGIC-START*/
+function injectGiftData(template,d,assetMap){
+  var html=template;
+  Object.keys(assetMap||{}).forEach(function(k){
+    html=html.split(k).join(assetMap[k]);
+  });
   var data=JSON.stringify(d).replace(/</g,'\\u003c');
-  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
-  +'<meta name="viewport" content="width=device-width,initial-scale=1"><title>هدية لك</title><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">'
-  +'<style>body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:radial-gradient(900px 600px at 50% -10%,#5c0a1e 0,transparent 60%),linear-gradient(180deg,#2b0510,#1a0308 55%,#120207);color:#fff;min-height:100vh}'
-  +'.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px;text-align:center}'
-  +'.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:24px;padding:28px 20px}'
-  +'input{width:100%;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font-size:1.05rem;text-align:center;margin:14px 0;box-sizing:border-box}'
-  +'button{background:linear-gradient(135deg,#ff2e4d,#c9184a);color:#fff;border:2px solid #f6c177;padding:14px 34px;border-radius:999px;font-size:1.1rem;cursor:pointer}'
-  +'.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:22px 0}'
-  +'.gallery img{width:100%;height:170px;object-fit:cover;border-radius:16px;border:3px solid rgba(255,255,255,.5)}'
-  +'.msg{font-size:1.2rem;line-height:2;white-space:pre-wrap;background:rgba(0,0,0,.25);border-radius:18px;padding:20px}'
-  +'.petal{position:fixed;top:-30px;background:radial-gradient(circle at 35% 35%,#ff8fab,#c9184a 70%);border-radius:80% 0 80% 0;opacity:.75;pointer-events:none;animation:fall linear infinite}@keyframes fall{to{transform:translateY(115vh) rotate(340deg)}}'
-  +'.beat{display:inline-block;font-size:3.4rem;animation:beat 1.4s ease-in-out infinite}.hero{width:170px;height:170px;object-fit:cover;border-radius:50%;border:4px solid rgba(255,255,255,.6);animation:beat 2.6s ease-in-out infinite}@keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.18)}45%{transform:scale(1.05)}}'
-  +'.shake{animation:shake .45s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}'
-  +'@keyframes rise{to{transform:translateY(-115vh) rotate(40deg)}}.hidden{display:none}</style></head><body>'
-  +'<div class="wrap"><div class="card" id="gate"><img class="hero" src="'+(d.hero||'')+'" alt=""><h1>عندك هدية خاصة</h1>'
-  +'<p id="gn"></p><input id="pass" placeholder="العبارة السرية"><button id="open">افتحي الهدية ❤️</button><p id="err"></p></div>'
-  +'<div class="card hidden" id="gift"><img class="hero" src="'+(d.hero||'')+'" alt=""><h1 id="t"></h1><p id="days"></p>'
-  +'<div class="gallery" id="g"></div><div id="vids"></div><div class="msg" id="m"></div><div id="msgs"></div><div id="vcs"></div><p id="sign"></p></div></div>'
-  +'<audio id="music" loop></audio><script>var D='+data+';'
-  +'for(var i=0;i<34;i++){var e=document.createElement("div");e.className="petal";'
-  +'e.style.left=Math.random()*100+"vw";e.style.width=e.style.height=(10+Math.random()*16)+"px";'
-  +'e.style.animationDuration=(7+Math.random()*9)+"s";e.style.animationDelay=(-Math.random()*12)+"s";document.body.appendChild(e);}'
-  +'document.getElementById("gn").textContent="من "+D.from+" إلى "+D.to;'
-  +'function show(){document.getElementById("gate").classList.add("hidden");document.getElementById("gift").classList.remove("hidden");'
-  +'document.getElementById("t").textContent="إلى "+D.to+" ❤️";document.getElementById("m").textContent=D.message;'
-  +'document.getElementById("sign").textContent="— من "+D.from;'
-  +'if(D.start){var days=Math.max(0,Math.floor((Date.now()-new Date(D.start+"T00:00:00"))/86400000));'
-  +'document.getElementById("days").textContent="❤️ "+days+" يوم من الحب";}'
-  +'(D.photos||[]).forEach(function(s){var im=document.createElement("img");im.src=s;document.getElementById("g").appendChild(im);});'
-  +'(D.videos||[]).forEach(function(v){var vd=document.createElement("video");vd.src=v.src;vd.controls=true;vd.playsInline=true;vd.style.cssText="width:100%;border-radius:16px;margin:12px 0";document.getElementById("vids").appendChild(vd);});'
-  +'(D.messages||[]).forEach(function(t){var dv=document.createElement("div");dv.className="msg";dv.style.marginTop="14px";dv.textContent=t;document.getElementById("msgs").appendChild(dv);});'
-  +'(D.voices||[]).forEach(function(v){var dv=document.createElement("div");dv.style.marginTop="14px";var lb=document.createElement("p");lb.textContent="🎙️ "+(v.name||"ريكورد صوتي");var au=document.createElement("audio");au.src=v.src;au.controls=true;au.style.width="100%";dv.appendChild(lb);dv.appendChild(au);document.getElementById("vcs").appendChild(dv);});'
-  +'if(D.music){var a=document.getElementById("music");a.src=D.music;a.play().catch(function(){});}}'
-  +'if(!D.password)show();else document.getElementById("open").addEventListener("click",function(){'
-  +'if(document.getElementById("pass").value.trim()===String(D.password).trim())show();'
-  +'else{document.getElementById("err").textContent="العبارة ما صح، جرّبي تاني";var gt=document.getElementById("gate");gt.classList.remove("shake");void gt.offsetWidth;gt.classList.add("shake");}});'
-  +'<\/script></body></html>';
+  var tag='<script>window.__GIFT_DATA__='+data+';<\/script>';
+  if(html.indexOf('<script>')>=0)html=html.replace('<script>',tag+'<script>');
+  else html=html.replace('</body>',tag+'</body>');
+  return html;
 }
+async function buildStandalone(d){
+  var res=await fetch('gift.html');
+  if(!res.ok)throw new Error('gift template');
+  var template=await res.text();
+  var assetMap={};
+  var names=['assets/heart.jpg','assets/roses.jpg','assets/envelope.jpg'];
+  for(var i=0;i<names.length;i++){
+    try{var r=await fetch(names[i]);if(r.ok)assetMap[names[i]]=await fileToDataURL(await r.blob());}catch(e){}
+  }
+  return injectGiftData(template,d,assetMap);
+}
+/*STANDALONE-LOGIC-END*/
 $('download').addEventListener('click',async function(){
   var d=collect();
   if(!d.from||!d.to){$('status').innerHTML='<span class="warn">اكتب اسمك واسم المستلم أولاً</span>';return;}
-  try{var hr=await fetch('assets/heart.jpg');if(hr.ok)d.hero=await fileToDataURL(await hr.blob());}catch(e){}
-  var blob=new Blob([standaloneHtml(d)],{type:'text/html'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='هدية-'+d.to+'.html';a.click();URL.revokeObjectURL(a.href);
-  $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ حجمو التقريبي '+totalMediaMB(d)+'MB. ارسله واتساب كملف، أو اسحبه إلى app.netlify.com/drop عشان يبقى رابط دائم.</span>';
+  try{
+    var html=await buildStandalone(d);
+    var blob=new Blob([html],{type:'text/html'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='هدية-'+d.to+'.html';a.click();URL.revokeObjectURL(a.href);
+    $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ بنفس تجربة العد التنازلي والظرف والذكريات. حجمو التقريبي '+totalMediaMB(d)+'MB. ارسله واتساب كملف، أو اسحبه إلى app.netlify.com/drop عشان يبقى رابط دائم.</span>';
+  }catch(e){
+    $('status').innerHTML='<span class="warn">تعذّر بناء ملف الهدية. افتح الأدمن من رابط الموقع المنشور (ما من ملف محلي) وجرّب تاني.</span>';
+  }
 });
 initGate();
 </script>
