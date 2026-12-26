@@ -52,17 +52,29 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 </div>
 <main id="adminMain" class="hidden">
 <section class="panel">
-  <p class="note">🔐 إنت داخل برابط الأدمن الخاص بيك وبكلمة سرك الخاصة — مختلفة عن أي عميل تاني. عبّي البيانات تحت وولّد موقع الهدية لحبيبتك.</p>
+  <p class="note" id="usesBanner">🔐 إنت داخل برابط الأدمن الخاص بيك وبكلمة سرك الخاصة.</p>
   <label>اسمك (المرسل)</label><input id="from" placeholder="مثال: عمر">
   <label>اسم الحبيبة / المستلم</label><input id="to" placeholder="مثال: داليا">
-  <label>رسالتك</label><textarea id="message" placeholder="اكتب كلام من قلبك..."></textarea>
+  <label>رسالتك الرئيسية للحبيبة</label><textarea id="message" placeholder="اكتب كلام من قلبك..."></textarea>
+  <label>رسائل إضافية (كل رسالة في سطر، أو افصل بينها بسطر فاضي)</label>
+  <textarea id="extraMessages" placeholder="رسالة تانية...&#10;&#10;رسالة تالتة..."></textarea>
   <label>تاريخ بداية العلاقة</label><input id="start" type="date">
-  <label>عبارة سرية لفتح الهدية (اختياري)</label><input id="password" placeholder="مثال: بحبك">
+  <label>كلمة سر موقع الهدية (الحبيبة تدخلها عشان تفتح الهدية)</label><input id="password" placeholder="مثال: بحبك">
   <label>اللون / الثيم</label>
   <select id="theme"><option value="pink">وردي رومانسي</option><option value="purple">بنفسجي</option><option value="gold">ذهبي</option><option value="blue">أزرق ليلي</option></select>
-  <label>رابط أغنية MP3 (اختياري)</label><input id="music" placeholder="https://.../song.mp3" dir="ltr">
+  <label>موسيقى الهدية: ارفع ملف MP3</label><input id="musicFile" type="file" accept="audio/*">
+  <label>أو رابط أغنية MP3</label><input id="music" placeholder="https://.../song.mp3" dir="ltr">
   <label>صور الذكريات</label><input id="photos" type="file" accept="image/*" multiple>
   <div class="thumbs" id="thumbs"></div>
+  <label>فيديوهات الذكريات (رفع ملفات — بتتضمّن في ملف الهدية)</label>
+  <input id="videos" type="file" accept="video/*" multiple>
+  <label>أو روابط فيديو (كل رابط في سطر)</label>
+  <textarea id="videoLinks" placeholder="https://.../video.mp4" dir="ltr" style="min-height:64px"></textarea>
+  <div id="videoList" class="note"></div>
+  <label>ريكوردات صوتية (رسائل صوتية بصوتك)</label>
+  <input id="voices" type="file" accept="audio/*" multiple>
+  <div id="voiceList" class="note"></div>
+  <p class="note warn">⚠️ الفيديوهات والريكوردات المرفوعة بتتضمّن داخل ملف الهدية، فحجمو بيكبر بقدر حجمها. خلي الفيديوهات قصيرة وخفيفة، ولو الملف بقى كبير شديد استخدم روابط فيديو بدل الرفع.</p>
   <div style="background:#fff0f5;border:2px solid #f3c2d4;border-radius:16px;padding:16px;margin-top:18px">
     <h3 style="margin:0 0 8px">🎁 موقع الهدية للحبيبة (الأساسي)</h3>
     <p style="line-height:1.9;margin:0 0 10px">زر التنزيل بينزّل <b>ملف HTML واحد مستقل</b> فيه الصور والأغنية والقلوب والورود والعبارة السرية — زي موقع هدية كامل في ملف. بعد التنزيل عندك طريقتين للتسليم:</p>
@@ -88,7 +100,7 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 </main>
 <script>
 'use strict';
-var photos=[];
+var photos=[];var videoFiles=[];var voiceFiles=[];var musicData='';
 function $(id){return document.getElementById(id);}
 
 /*CLIENT-PASS-LOGIC-START*/
@@ -111,6 +123,27 @@ function parseAdminFragment(hash){
   var m=String(hash||'').match(/[#&]k=([0-9a-f]{16,64})/i);
   return m?m[1].toLowerCase():null;
 }
+function parseAdminUses(hash){
+  var m=String(hash||'').match(/[#&]u=(\d{1,3})/);
+  var u=m?parseInt(m[1],10):2;
+  return Math.max(1,Math.min(100,u||2));
+}
+/*USAGE-LOGIC-START*/
+function usageKey(fingerprint){return 'giftAdminUses:'+fingerprint;}
+function getUsedCount(storage,fingerprint){
+  var v=parseInt(storage.getItem(usageKey(fingerprint))||'0',10);
+  return isNaN(v)||v<0?0:v;
+}
+function remainingUses(storage,fingerprint,total){
+  return Math.max(0,total-getUsedCount(storage,fingerprint));
+}
+function consumeUse(storage,fingerprint,total){
+  var used=getUsedCount(storage,fingerprint);
+  if(used>=total)return {ok:false,used:used,remaining:0};
+  used+=1;storage.setItem(usageKey(fingerprint),String(used));
+  return {ok:true,used:used,remaining:total-used};
+}
+/*USAGE-LOGIC-END*/
 async function verifyClientPassword(pw,fingerprint){
   if(!fingerprint)return false;
   return (await fingerprintPassword(pw))===String(fingerprint).toLowerCase();
@@ -118,24 +151,47 @@ async function verifyClientPassword(pw,fingerprint){
 /*CLIENT-PASS-LOGIC-END*/
 function unlockAdmin(){$('adminGate').classList.add('hidden');$('adminMain').classList.remove('hidden');renderPreview();}
 var clientFingerprint=parseAdminFragment(location.hash);
+var clientTotalUses=parseAdminUses(location.hash);
 function initGate(){
   if(!clientFingerprint){
     $('gateTitle').textContent='⚠️ الرابط ناقص';
     $('gateText').innerHTML='رابط الأدمن دا ما فيهو بصمة عميل، فما بيفتح.<br>اطلب من البائع <b>رابط الأدمن الخاص بيك</b> وكلمة سرك، وافتح الرابط زي ما وصلك بالضبط.';
     return;
   }
+  var rem=remainingUses(localStorage,clientFingerprint,clientTotalUses);
+  if(rem<=0){
+    $('gateTitle').textContent='🔒 انتهت مرات الاستخدام';
+    $('gateText').textContent='انتهت مرات استخدام كلمة السر، تواصل مع البائع عشان يديك كلمة سر جديدة.';
+    return;
+  }
   $('gateTitle').textContent='🔐 ادخل كلمة سر الأدمن';
-  $('gateText').textContent='ادخل كلمة السر الاستلمتها من البائع مع الرابط دا. كل عميل عندو كلمة سر مختلفة، وكلمة سر عميل تاني ما حتفتح رابطك.';
+  $('gateText').textContent='ادخل كلمة السر الاستلمتها من البائع مع الرابط دا. كلمة السر دي بتشتغل '+clientTotalUses+' مرة بس، والمتبقي ليك هسه '+rem+' مرة. كل دخول ناجح بيستهلك مرة، فجهّز صورك وفيديوهاتك وريكورداتك قبل ما تدخل.';
   $('loginBox').classList.remove('hidden');
 }
 $('loginBtn').addEventListener('click',async function(){
-  if(await verifyClientPassword($('loginPass').value,clientFingerprint)){unlockAdmin();}
-  else{$('gateStatus').innerHTML='<span class="warn">كلمة السر ما صح. اتأكد إنك كاتب كلمة السر الاستلمتها من البائع مع الرابط دا بالضبط.</span>';}
+  if(remainingUses(localStorage,clientFingerprint,clientTotalUses)<=0){
+    $('gateStatus').innerHTML='<span class="warn">انتهت مرات استخدام كلمة السر، تواصل مع البائع.</span>';return;}
+  if(await verifyClientPassword($('loginPass').value,clientFingerprint)){
+    var r=consumeUse(localStorage,clientFingerprint,clientTotalUses);
+    if(!r.ok){$('gateStatus').innerHTML='<span class="warn">انتهت مرات استخدام كلمة السر، تواصل مع البائع.</span>';return;}
+    unlockAdmin();
+    $('usesBanner').innerHTML='🔐 دخلت بكلمة سرك الخاصة. استخدمت '+r.used+' من '+clientTotalUses+' مرة، والمتبقي ليك <b>'+r.remaining+' مرة</b> بعد الجلسة دي.'
+      +(r.remaining===0?' <span class="warn">دي آخر مرة — كمّل هديتك ونزّل الملف قبل ما تقفل الصفحة، لأن الأدمن ما حيفتح تاني بنفس كلمة السر.</span>':'');
+  }
+  else{$('gateStatus').innerHTML='<span class="warn">كلمة السر ما صح (المحاولة الغلط ما بتستهلك مرة). اتأكد إنك كاتب كلمة السر الاستلمتها من البائع مع الرابط دا بالضبط.</span>';}
 });
 $('loginPass').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
-function collect(){return{from:$('from').value.trim(),to:$('to').value.trim(),message:$('message').value,
-  start:$('start').value,password:$('password').value.trim(),theme:$('theme').value,
-  music:$('music').value.trim(),photos:photos};}
+function collect(){
+  var extra=$('extraMessages').value.split(/\n\s*\n|\n/).map(function(x){return x.trim();}).filter(Boolean);
+  var links=$('videoLinks').value.split(/\n/).map(function(x){return x.trim();}).filter(Boolean)
+    .map(function(src,i){return {name:'فيديو '+(i+1),src:src};});
+  return{from:$('from').value.trim(),to:$('to').value.trim(),message:$('message').value,
+  messages:extra,start:$('start').value,password:$('password').value.trim(),theme:$('theme').value,
+  music:musicData||$('music').value.trim(),photos:photos,
+  videos:videoFiles.concat(links),voices:voiceFiles};}
+function totalMediaMB(d){
+  var bytes=JSON.stringify(d).length;return (bytes/1048576).toFixed(1);
+}
 function renderPreview(){
   var d=collect();
   $('pvTitle').textContent='إلى '+(d.to||'حبيبتي')+' ❤️';
@@ -143,13 +199,14 @@ function renderPreview(){
   $('preview').className=d.theme==='pink'?'':'theme-'+d.theme;
   if(d.start){var days=Math.max(0,Math.floor((Date.now()-new Date(d.start+'T00:00:00'))/86400000));
     $('pvDays').textContent='❤️ '+days+' يوم من الحب';}else $('pvDays').textContent='';
-  $('pvPhotos').innerHTML=photos.map(function(s){return '<img src="'+s+'">';}).join('');
+  $('pvPhotos').innerHTML=photos.map(function(s){return '<img src="'+s+'">';}).join('')
+    +'<p>'+(videoFiles.length?'🎬 '+videoFiles.length+' فيديو ':'')+(voiceFiles.length?'🎙️ '+voiceFiles.length+' ريكورد ':'')+(musicData?'🎵 موسيقى مرفوعة':'')+'</p>';
   $('thumbs').innerHTML=photos.map(function(s,i){
     return '<figure><img src="'+s+'"><button data-i="'+i+'" title="حذف">✕</button></figure>';}).join('');
   Array.prototype.forEach.call($('thumbs').querySelectorAll('button'),function(b){
     b.addEventListener('click',function(){photos.splice(+b.dataset.i,1);renderPreview();});});
 }
-['from','to','message','start','password','theme','music'].forEach(function(id){
+['from','to','message','extraMessages','start','password','theme','music','videoLinks'].forEach(function(id){
   $(id).addEventListener('input',renderPreview);});
 function compressImage(file){
   return new Promise(function(res,rej){
@@ -168,6 +225,34 @@ $('photos').addEventListener('change',async function(e){
   }
   renderPreview();
   $('status').innerHTML='<span class="ok">اتضافت '+photos.length+' صورة بعد الضغط التلقائي ✅</span>';
+});
+function fileToDataURL(file){return new Promise(function(res,rej){
+  var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=rej;r.readAsDataURL(file);});}
+function renderMediaLists(){
+  $('videoList').innerHTML=videoFiles.map(function(v,i){
+    return '🎬 '+v.name+' ('+v.sizeMB+'MB) <button class="alt" data-v="'+i+'" style="width:auto;padding:4px 12px">حذف</button>';}).join('<br>');
+  $('voiceList').innerHTML=voiceFiles.map(function(v,i){
+    return '🎙️ '+v.name+' ('+v.sizeMB+'MB) <button class="alt" data-a="'+i+'" style="width:auto;padding:4px 12px">حذف</button>';}).join('<br>');
+  Array.prototype.forEach.call($('videoList').querySelectorAll('button'),function(b){
+    b.addEventListener('click',function(){videoFiles.splice(+b.dataset.v,1);renderMediaLists();renderPreview();});});
+  Array.prototype.forEach.call($('voiceList').querySelectorAll('button'),function(b){
+    b.addEventListener('click',function(){voiceFiles.splice(+b.dataset.a,1);renderMediaLists();renderPreview();});});
+}
+$('videos').addEventListener('change',async function(e){
+  for(var i=0;i<e.target.files.length;i++){var f=e.target.files[i];
+    videoFiles.push({name:f.name,src:await fileToDataURL(f),sizeMB:(f.size/1048576).toFixed(1)});}
+  renderMediaLists();renderPreview();
+  $('status').innerHTML='<span class="ok">اتضافت الفيديوهات ✅ حجم ملف الهدية التقريبي هسه '+totalMediaMB(collect())+'MB</span>';
+});
+$('voices').addEventListener('change',async function(e){
+  for(var i=0;i<e.target.files.length;i++){var f=e.target.files[i];
+    voiceFiles.push({name:f.name,src:await fileToDataURL(f),sizeMB:(f.size/1048576).toFixed(1)});}
+  renderMediaLists();renderPreview();
+  $('status').innerHTML='<span class="ok">اتضافت الريكوردات ✅</span>';
+});
+$('musicFile').addEventListener('change',async function(e){
+  if(e.target.files[0]){musicData=await fileToDataURL(e.target.files[0]);renderPreview();
+    $('status').innerHTML='<span class="ok">اتضافت الموسيقى ✅ حتشتغل بعد ما الحبيبة تفتح الهدية.</span>';}
 });
 function bytesToB64url(bytes){var bin='';bytes.forEach(function(b){bin+=String.fromCharCode(b);});
   return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -218,7 +303,7 @@ function standaloneHtml(d){
   +'<div class="wrap"><div class="card" id="gate"><div class="beat">❤️</div><div style="font-size:1.5rem;letter-spacing:.35em">🌹🌹🌹</div><h1>عندك هدية خاصة</h1>'
   +'<p id="gn"></p><input id="pass" placeholder="العبارة السرية"><button id="open">افتحي الهدية ❤️</button><p id="err"></p></div>'
   +'<div class="card hidden" id="gift"><div class="beat">❤️</div><div style="font-size:1.5rem;letter-spacing:.35em">🌹💐🌹</div><h1 id="t"></h1><p id="days"></p>'
-  +'<div class="gallery" id="g"></div><div class="msg" id="m"></div><p id="sign"></p></div></div>'
+  +'<div class="gallery" id="g"></div><div id="vids"></div><div class="msg" id="m"></div><div id="msgs"></div><div id="vcs"></div><p id="sign"></p></div></div>'
   +'<audio id="music" loop></audio><script>var D='+data+';'
   +'for(var i=0;i<34;i++){var e=document.createElement("div");e.className="heart";e.textContent=["❤️","🌹","💖","🌹","💗","🌹"][i%6];'
   +'e.style.left=Math.random()*100+"vw";e.style.fontSize=(14+Math.random()*22)+"px";'
@@ -230,6 +315,9 @@ function standaloneHtml(d){
   +'if(D.start){var days=Math.max(0,Math.floor((Date.now()-new Date(D.start+"T00:00:00"))/86400000));'
   +'document.getElementById("days").textContent="❤️ "+days+" يوم من الحب";}'
   +'(D.photos||[]).forEach(function(s){var im=document.createElement("img");im.src=s;document.getElementById("g").appendChild(im);});'
+  +'(D.videos||[]).forEach(function(v){var vd=document.createElement("video");vd.src=v.src;vd.controls=true;vd.playsInline=true;vd.style.cssText="width:100%;border-radius:16px;margin:12px 0";document.getElementById("vids").appendChild(vd);});'
+  +'(D.messages||[]).forEach(function(t){var dv=document.createElement("div");dv.className="msg";dv.style.marginTop="14px";dv.textContent=t;document.getElementById("msgs").appendChild(dv);});'
+  +'(D.voices||[]).forEach(function(v){var dv=document.createElement("div");dv.style.marginTop="14px";var lb=document.createElement("p");lb.textContent="🎙️ "+(v.name||"ريكورد صوتي");var au=document.createElement("audio");au.src=v.src;au.controls=true;au.style.width="100%";dv.appendChild(lb);dv.appendChild(au);document.getElementById("vcs").appendChild(dv);});'
   +'if(D.music){var a=document.getElementById("music");a.src=D.music;a.play().catch(function(){});}}'
   +'if(!D.password)show();else document.getElementById("open").addEventListener("click",function(){'
   +'if(document.getElementById("pass").value.trim()===String(D.password).trim())show();'
@@ -242,7 +330,7 @@ $('download').addEventListener('click',async function(){
   var blob=new Blob([standaloneHtml(d)],{type:'text/html'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='هدية-'+d.to+'.html';a.click();URL.revokeObjectURL(a.href);
-  $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ ارسله واتساب كملف، أو اسحبه إلى app.netlify.com/drop عشان يبقى رابط دائم.</span>';
+  $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ حجمو التقريبي '+totalMediaMB(d)+'MB. ارسله واتساب كملف، أو اسحبه إلى app.netlify.com/drop عشان يبقى رابط دائم.</span>';
 });
 initGate();
 </script>

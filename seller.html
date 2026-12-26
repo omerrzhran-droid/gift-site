@@ -53,6 +53,9 @@ button.danger{background:#fff;color:#b00020;border:2px solid #b00020}
   <p class="note">اكتب اسم العميل واضغط الزر: حتتولد ليهو <b>كلمة سر عشوائية فريدة</b> و<b>رابط أدمن خاص بيهو</b>. ارسل ليهو الرابط وكلمة السر، وهو يدخل بياناتو ورسالتو لحبيبتو ويصنع موقع الهدية بنفسو.</p>
   <label>اسم العميل</label>
   <input id="clientName" placeholder="مثال: أحمد — طلب موقع هدية">
+  <label>عدد مرات استخدام كلمة السر</label>
+  <input id="clientUses" type="number" min="1" max="100" value="2">
+  <p class="note">العميل يقدر يفتح الأدمن بكلمة السر دي العدد دا من المرات بس، وبعدها تتقفل عندو نهائياً. الافتراضي مرتين.</p>
   <button id="createClient" style="width:100%;font-size:1.15rem;padding:16px">إنشاء عميل جديد 🔑</button>
   <p id="createStatus"></p>
 </section>
@@ -92,14 +95,16 @@ function generateClientPassword(){
   for(var i=0;i<12;i++){if(i&&i%4===0)out+='-';out+=chars[a[i]%chars.length];}
   return out;
 }
-async function makeClient(name,adminBaseUrl,now){
+async function makeClient(name,adminBaseUrl,now,uses){
+  uses=Math.max(1,Math.min(100,parseInt(uses,10)||2));
   var password=generateClientPassword();
   var fingerprint=await fingerprintPassword(password);
   return {
     id:Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),
     name:String(name||'').trim()||'عميل بدون اسم',
     password:password,
-    link:String(adminBaseUrl).replace(/#.*$/,'')+'#k='+fingerprint,
+    link:String(adminBaseUrl).replace(/#.*$/,'')+'#k='+fingerprint+'&u='+uses,
+    uses:uses,
     createdAt:new Date(now||Date.now()).toISOString()
   };
 }
@@ -154,7 +159,7 @@ function renderClients(){
   $('clients').innerHTML=clients.map(function(c,i){
     var when=new Date(c.createdAt).toLocaleString('ar');
     return '<div class="client"><h3>'+esc(c.name)+'</h3>'
-      +'<p class="note">اتعمل: '+esc(when)+'</p>'
+      +'<p class="note">اتعمل: '+esc(when)+' — مرات الاستخدام: '+(c.uses||2)+'</p>'
       +'<div>🔑 كلمة سر العميل:</div><div class="mono pass">'+esc(c.password)+'</div>'
       +'<div>🔗 رابط الأدمن الخاص بيهو:</div><div class="mono">'+esc(c.link)+'</div>'
       +'<div class="row">'
@@ -173,6 +178,7 @@ function renderClients(){
       else if(b.dataset.act==='copyPass')copyText(c.password,st);
       else if(b.dataset.act==='copyBoth')copyText(
         'رابط موقع الأدمن الخاص بيك:\n'+c.link+'\nكلمة السر: '+c.password+
+        '\nكلمة السر دي بتشتغل '+(c.uses||2)+' مرة بس وبعدها تتقفل، فجهّز صورك وفيديوهاتك قبل ما تدخل.'+
         '\nافتح الرابط، ادخل كلمة السر، عبّي بياناتك ورسالتك وصورك، واضغط تنزيل ملف الهدية.',st);
       else if(b.dataset.act==='del'){
         if(confirm('تحذف العميل «'+c.name+'» وكلمة سره من قائمتك؟')){
@@ -210,7 +216,7 @@ $('loginBtn').addEventListener('click',async function(){
 });
 $('loginPass').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
 $('createClient').addEventListener('click',async function(){
-  var client=await makeClient($('clientName').value,adminBaseUrl());
+  var client=await makeClient($('clientName').value,adminBaseUrl(),null,$('clientUses').value);
   var clients=loadClients(localStorage);
   clients.unshift(client);saveClients(localStorage,clients);
   $('clientName').value='';
