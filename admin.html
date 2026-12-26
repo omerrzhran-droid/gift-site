@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>لوحة الهدية — عدّل هديتك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#fff5f8;color:#3d0a1e}
 header{background:linear-gradient(135deg,#c2185b,#ff4d7e);color:#fff;padding:22px;text-align:center}
@@ -32,13 +33,24 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 .modalCard{background:#fff;border-radius:22px;padding:26px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #newPassValue{font-size:1.35rem;font-weight:800;text-align:center;direction:ltr;letter-spacing:.06em;background:#fff0f5}
 .note{line-height:1.9;color:#7a3350;font-size:.95rem}
+
+body{font-family:Tajawal,Cairo,system-ui,Tahoma,sans-serif}
+h1,h2,h3{font-family:Amiri,Cairo,serif}
+.heroImg{width:150px;height:150px;object-fit:cover;border-radius:50%;border:4px solid rgba(255,255,255,.65);box-shadow:0 18px 45px rgba(0,0,0,.35);animation:floaty 3.2s ease-in-out infinite}
+.heroWide{width:100%;max-height:300px;object-fit:cover;border-radius:22px;border:3px solid rgba(255,255,255,.35);box-shadow:0 18px 45px rgba(0,0,0,.3)}
+@keyframes floaty{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.03)}}
+.petal{position:fixed;top:-30px;width:16px;height:16px;background:radial-gradient(circle at 35% 35%,#ff8fab,#c9184a 70%);border-radius:80% 0 80% 0;opacity:.75;pointer-events:none;animation:fall linear infinite;z-index:0}
+@keyframes fall{to{transform:translateY(115vh) rotate(340deg)}}
+.aiBox{background:linear-gradient(135deg,#fff0f5,#ffe4ec);border:2px solid #f3c2d4;border-radius:18px;padding:16px;margin-top:18px}
+.aiGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.aiGrid{grid-template-columns:1fr}}
+.aiCard{background:#fff;border-radius:14px;padding:12px;line-height:1.9;white-space:pre-wrap}
 </style>
 </head>
 <body>
-<header><h1>💌 لوحة هديتك</h1><p>عبّي البيانات، شوف المعاينة، وبعدين نزّل <b>ملف الهدية</b> — موقع كامل في ملف واحد لحبيبتك ❤️</p></header>
+<header><img class="heroImg" src="assets/envelope.jpg" alt="ظرف حب"><h1>لوحة هديتك</h1><p>عبّي البيانات، شوف المعاينة، وبعدين نزّل <b>ملف الهدية</b> — موقع كامل في ملف واحد لحبيبتك ❤️</p></header>
 <div class="gateWrap" id="adminGate">
 <section class="panel" style="text-align:center">
-  <div style="font-size:2.6rem">🔐</div>
+  <img class="heroImg" src="assets/heart.jpg" alt="قلب ورد">
   <h2 id="gateTitle">كلمة سر الأدمن</h2>
   <p class="note" id="gateText"></p>
   <div id="loginBox" class="hidden">
@@ -75,6 +87,23 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
   <input id="voices" type="file" accept="audio/*" multiple>
   <div id="voiceList" class="note"></div>
   <p class="note warn">⚠️ الفيديوهات والريكوردات المرفوعة بتتضمّن داخل ملف الهدية، فحجمو بيكبر بقدر حجمها. خلي الفيديوهات قصيرة وخفيفة، ولو الملف بقى كبير شديد استخدم روابط فيديو بدل الرفع.</p>
+  
+  <div class="aiBox">
+    <h3 style="margin:0 0 8px">تحسين ذكي للهدية</h3>
+    <p class="note">بعد ما تملأ الخانات، اضغط الزر وحنصيغ رسالتك بصياغة أجمل، ونقترح رسائل إضافية، ونختار الثيم الأنسب — كل دا محلياً في متصفحك.</p>
+    <label>أسلوب الصياغة</label>
+    <select id="aiStyle"><option value="romantic">رومانسي</option><option value="poetic">شعري</option><option value="simple">بسيط وصادق</option></select>
+    <button id="aiImprove" type="button">✨ حسّن هديتي بالذكاء الاصطناعي</button>
+    <div id="aiResult" class="hidden">
+      <div class="aiGrid">
+        <div><b>قبل</b><div class="aiCard" id="aiBefore"></div></div>
+        <div><b>بعد التحسين</b><div class="aiCard" id="aiAfter"></div></div>
+      </div>
+      <p class="note" id="aiNotes"></p>
+      <button id="aiAccept" type="button">قبول التحسين</button>
+      <button id="aiUndo" type="button" class="alt">تراجع</button>
+    </div>
+  </div>
   <div style="background:#fff0f5;border:2px solid #f3c2d4;border-radius:16px;padding:16px;margin-top:18px">
     <h3 style="margin:0 0 8px">🎁 موقع الهدية للحبيبة (الأساسي)</h3>
     <p style="line-height:1.9;margin:0 0 10px">زر التنزيل بينزّل <b>ملف HTML واحد مستقل</b> فيه الصور والأغنية والقلوب والورود والعبارة السرية — زي موقع هدية كامل في ملف. بعد التنزيل عندك طريقتين للتسليم:</p>
@@ -90,7 +119,7 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 <section class="panel">
   <h2 style="text-align:center">المعاينة الحية</h2>
   <div id="preview">
-    <div style="font-size:2.2rem">💐</div>
+    <img class="heroImg" src="assets/roses.jpg" alt="ورود حمراء">
     <h2 id="pvTitle">إلى حبيبتي ❤️</h2>
     <p id="pvDays"></p>
     <div id="pvPhotos"></div>
@@ -284,10 +313,56 @@ $('copyLink').addEventListener('click',function(){
   navigator.clipboard.writeText(lastLink).then(function(){
     $('status').innerHTML='<span class="ok">اتنسخ الرابط ✅</span>';});
 });
+
+/*AI-IMPROVE-LOGIC-START*/
+function aiImproveMessage(d,style){
+  var from=(d.from||'حبيبك').trim(),to=(d.to||'حبيبتي').trim();
+  var core=String(d.message||'').trim().replace(/\s+/g,' ');
+  if(!core)core='بحبك، ووجودك في حياتي أجمل حاجة حصلت لي';
+  var openers={romantic:'إلى '+to+'، يا أجمل صدفة في عمري،',poetic:'إلى '+to+'، يا قصيدةً لا تنتهي،',simple:'إلى '+to+'،'};
+  var closers={romantic:'أعدك أن يبقى قلبي بيتك الأول، وأن تبقى ابتسامتك عيدي في كل يوم. أحبك اليوم وغداً ودائماً.',
+    poetic:'فكوني لي وطناً، أكون لك عمراً، وليشهد الورد أن حبك يسكنني ما حييت.',
+    simple:'شكراً لأنك في حياتي. أحبك بصدق، وأتمنى نكمل المشوار معاً.'};
+  var improved=openers[style]+'\n\n'+core+'\n\n'+closers[style]+'\n\n— '+from;
+  var extra=['كل يوم معاك بيعلّمني معنى جديد للسعادة.','ابتسامتك هي المكان البيرتاح فيهو قلبي.','لو العمر يتعاد، حأختارك إنتِ في كل مرة.'];
+  var theme=(style==='poetic')?'purple':(style==='simple')?'blue':'pink';
+  return {message:improved,messages:extra,theme:theme,
+    notes:'صياغة '+(style==='poetic'?'شعرية':style==='simple'?'بسيطة وصادقة':'رومانسية')+' مع الحفاظ على كلامك الأصلي وأسمائكم، و٣ رسائل إضافية مقترحة، وثيم مناسب للأسلوب.'};
+}
+/*AI-IMPROVE-LOGIC-END*/
+var aiBackup=null,aiProposal=null;
+$('aiImprove').addEventListener('click',function(){
+  var d=collect();
+  if(!d.message.trim()){$('status').innerHTML='<span class="warn">اكتب رسالتك أولاً، وبعدين اضغط التحسين</span>';return;}
+  aiBackup={message:d.message,messages:d.messages.slice(),theme:d.theme};
+  aiProposal=aiImproveMessage(d,$('aiStyle').value);
+  $('aiBefore').textContent=d.message;
+  $('aiAfter').textContent=aiProposal.message;
+  $('aiNotes').textContent=aiProposal.notes;
+  $('aiResult').classList.remove('hidden');
+});
+$('aiAccept').addEventListener('click',function(){
+  if(!aiProposal)return;
+  $('message').value=aiProposal.message;
+  var existing=$('extraMessages').value.trim();
+  $('extraMessages').value=(existing?existing+'\n\n':'')+aiProposal.messages.join('\n\n');
+  $('theme').value=aiProposal.theme;
+  renderPreview();
+  $('status').innerHTML='<span class="ok">اتطبّق التحسين على هديتك. تقدر تتراجع في أي وقت قبل التنزيل.</span>';
+});
+$('aiUndo').addEventListener('click',function(){
+  if(!aiBackup)return;
+  $('message').value=aiBackup.message;
+  $('extraMessages').value=aiBackup.messages.join('\n\n');
+  $('theme').value=aiBackup.theme;
+  $('aiResult').classList.add('hidden');
+  renderPreview();
+  $('status').innerHTML='<span class="ok">رجعنا لرسالتك الأصلية.</span>';
+});
 function standaloneHtml(d){
   var data=JSON.stringify(d).replace(/</g,'\\u003c');
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
-  +'<meta name="viewport" content="width=device-width,initial-scale=1"><title>هدية لك ❤️</title>'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1"><title>هدية لك</title><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">'
   +'<style>body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:radial-gradient(900px 600px at 50% -10%,#5c0a1e 0,transparent 60%),linear-gradient(180deg,#2b0510,#1a0308 55%,#120207);color:#fff;min-height:100vh}'
   +'.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px;text-align:center}'
   +'.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:24px;padding:28px 20px}'
@@ -296,17 +371,17 @@ function standaloneHtml(d){
   +'.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:22px 0}'
   +'.gallery img{width:100%;height:170px;object-fit:cover;border-radius:16px;border:3px solid rgba(255,255,255,.5)}'
   +'.msg{font-size:1.2rem;line-height:2;white-space:pre-wrap;background:rgba(0,0,0,.25);border-radius:18px;padding:20px}'
-  +'.heart{position:fixed;bottom:-40px;animation:rise linear infinite;opacity:.8;pointer-events:none}'
-  +'.beat{display:inline-block;font-size:3.4rem;animation:beat 1.4s ease-in-out infinite}@keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.18)}45%{transform:scale(1.05)}}'
+  +'.petal{position:fixed;top:-30px;background:radial-gradient(circle at 35% 35%,#ff8fab,#c9184a 70%);border-radius:80% 0 80% 0;opacity:.75;pointer-events:none;animation:fall linear infinite}@keyframes fall{to{transform:translateY(115vh) rotate(340deg)}}'
+  +'.beat{display:inline-block;font-size:3.4rem;animation:beat 1.4s ease-in-out infinite}.hero{width:170px;height:170px;object-fit:cover;border-radius:50%;border:4px solid rgba(255,255,255,.6);animation:beat 2.6s ease-in-out infinite}@keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.18)}45%{transform:scale(1.05)}}'
   +'.shake{animation:shake .45s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}'
   +'@keyframes rise{to{transform:translateY(-115vh) rotate(40deg)}}.hidden{display:none}</style></head><body>'
-  +'<div class="wrap"><div class="card" id="gate"><div class="beat">❤️</div><div style="font-size:1.5rem;letter-spacing:.35em">🌹🌹🌹</div><h1>عندك هدية خاصة</h1>'
+  +'<div class="wrap"><div class="card" id="gate"><img class="hero" src="'+(d.hero||'')+'" alt=""><h1>عندك هدية خاصة</h1>'
   +'<p id="gn"></p><input id="pass" placeholder="العبارة السرية"><button id="open">افتحي الهدية ❤️</button><p id="err"></p></div>'
-  +'<div class="card hidden" id="gift"><div class="beat">❤️</div><div style="font-size:1.5rem;letter-spacing:.35em">🌹💐🌹</div><h1 id="t"></h1><p id="days"></p>'
+  +'<div class="card hidden" id="gift"><img class="hero" src="'+(d.hero||'')+'" alt=""><h1 id="t"></h1><p id="days"></p>'
   +'<div class="gallery" id="g"></div><div id="vids"></div><div class="msg" id="m"></div><div id="msgs"></div><div id="vcs"></div><p id="sign"></p></div></div>'
   +'<audio id="music" loop></audio><script>var D='+data+';'
-  +'for(var i=0;i<34;i++){var e=document.createElement("div");e.className="heart";e.textContent=["❤️","🌹","💖","🌹","💗","🌹"][i%6];'
-  +'e.style.left=Math.random()*100+"vw";e.style.fontSize=(14+Math.random()*22)+"px";'
+  +'for(var i=0;i<34;i++){var e=document.createElement("div");e.className="petal";'
+  +'e.style.left=Math.random()*100+"vw";e.style.width=e.style.height=(10+Math.random()*16)+"px";'
   +'e.style.animationDuration=(7+Math.random()*9)+"s";e.style.animationDelay=(-Math.random()*12)+"s";document.body.appendChild(e);}'
   +'document.getElementById("gn").textContent="من "+D.from+" إلى "+D.to;'
   +'function show(){document.getElementById("gate").classList.add("hidden");document.getElementById("gift").classList.remove("hidden");'
@@ -321,12 +396,13 @@ function standaloneHtml(d){
   +'if(D.music){var a=document.getElementById("music");a.src=D.music;a.play().catch(function(){});}}'
   +'if(!D.password)show();else document.getElementById("open").addEventListener("click",function(){'
   +'if(document.getElementById("pass").value.trim()===String(D.password).trim())show();'
-  +'else{document.getElementById("err").textContent="العبارة ما صح، جرّبي تاني 💌";var gt=document.getElementById("gate");gt.classList.remove("shake");void gt.offsetWidth;gt.classList.add("shake");}});'
+  +'else{document.getElementById("err").textContent="العبارة ما صح، جرّبي تاني";var gt=document.getElementById("gate");gt.classList.remove("shake");void gt.offsetWidth;gt.classList.add("shake");}});'
   +'<\/script></body></html>';
 }
 $('download').addEventListener('click',async function(){
   var d=collect();
   if(!d.from||!d.to){$('status').innerHTML='<span class="warn">اكتب اسمك واسم المستلم أولاً</span>';return;}
+  try{var hr=await fetch('assets/heart.jpg');if(hr.ok)d.hero=await fileToDataURL(await hr.blob());}catch(e){}
   var blob=new Blob([standaloneHtml(d)],{type:'text/html'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='هدية-'+d.to+'.html';a.click();URL.revokeObjectURL(a.href);

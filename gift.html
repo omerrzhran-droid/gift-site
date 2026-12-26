@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>هدية لك ❤️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tajawal,system-ui,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(900px 600px at 50% -10%,#5c0a1e 0,transparent 60%),linear-gradient(180deg,#2b0510,#1a0308 55%,#120207);color:#fff5f7;min-height:100vh;overflow-x:hidden}
@@ -32,12 +33,23 @@ button{background:linear-gradient(135deg,#ff2e4d,#c9184a);color:#fff;border:2px 
 video{width:100%;border-radius:16px;margin:12px 0;border:3px solid rgba(255,255,255,.5)}
 audio.voice{width:100%;margin:6px 0 14px}
 .hidden{display:none}.rose{font-size:2.4rem}
+
+body{font-family:Tajawal,Cairo,system-ui,Tahoma,sans-serif}
+h1,h2,h3{font-family:Amiri,Cairo,serif}
+.heroImg{width:150px;height:150px;object-fit:cover;border-radius:50%;border:4px solid rgba(255,255,255,.65);box-shadow:0 18px 45px rgba(0,0,0,.35);animation:floaty 3.2s ease-in-out infinite}
+.heroWide{width:100%;max-height:300px;object-fit:cover;border-radius:22px;border:3px solid rgba(255,255,255,.35);box-shadow:0 18px 45px rgba(0,0,0,.3)}
+@keyframes floaty{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.03)}}
+.petal{position:fixed;top:-30px;width:16px;height:16px;background:radial-gradient(circle at 35% 35%,#ff8fab,#c9184a 70%);border-radius:80% 0 80% 0;opacity:.75;pointer-events:none;animation:fall linear infinite;z-index:0}
+@keyframes fall{to{transform:translateY(115vh) rotate(340deg)}}
+.aiBox{background:linear-gradient(135deg,#fff0f5,#ffe4ec);border:2px solid #f3c2d4;border-radius:18px;padding:16px;margin-top:18px}
+.aiGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.aiGrid{grid-template-columns:1fr}}
+.aiCard{background:#fff;border-radius:14px;padding:12px;line-height:1.9;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card" id="gate">
-    <div class="beat">❤️</div><div class="roses">🌹🌹🌹</div>
+    <img class="heroImg" src="assets/heart.jpg" alt="قلب ورد"><img class="heroWide" src="assets/roses.jpg" alt="ورود حمراء">
     <h1>عندك هدية خاصة</h1>
     <p class="names" id="gateNames"></p>
     <p>اكتبي العبارة السرية عشان تفتحي الهدية</p>
@@ -46,7 +58,7 @@ audio.voice{width:100%;margin:6px 0 14px}
     <p class="err" id="err"></p>
   </div>
   <div class="card hidden" id="gift">
-    <div class="beat">❤️</div><div class="roses">🌹💐🌹</div>
+    <img class="heroImg" src="assets/envelope.jpg" alt="ظرف حب">
     <h1 id="title"></h1>
     <p class="names" id="names"></p>
     <div class="counter" id="counter"></div>
@@ -82,10 +94,8 @@ function renderCounter(){
     return '<div><b>'+x[0]+'</b><span>'+x[1]+' من الحب</span></div>';}).join('');
 }
 function spawnHearts(){
-  var icons=['❤️','🌹','💖','🌹','💗','🌹','✨'];
-  for(var i=0;i<34;i++){var el=document.createElement('div');el.className='heart';
-    el.textContent=icons[i%icons.length];el.style.left=(Math.random()*100)+'vw';
-    el.style.fontSize=(14+Math.random()*22)+'px';el.style.animationDuration=(7+Math.random()*9)+'s';
+  for(var i=0;i<34;i++){var el=document.createElement('div');el.className='petal';el.style.left=(Math.random()*100)+'vw';
+    el.style.width=el.style.height=(10+Math.random()*16)+'px';el.style.animationDuration=(7+Math.random()*9)+'s';
     el.style.animationDelay=(-Math.random()*12)+'s';document.body.appendChild(el);}
 }
 function showGift(){
@@ -120,7 +130,7 @@ async function init(){
   function tryOpen(){
     var v=document.getElementById('pass').value.trim();
     if(v===String(DATA.password).trim())showGift();
-    else{document.getElementById('err').textContent='العبارة ما صح، جرّبي تاني 💌';
+    else{document.getElementById('err').textContent='العبارة ما صح، جرّبي تاني';
       var gt=document.getElementById('gate');gt.classList.remove('shake');void gt.offsetWidth;gt.classList.add('shake');}
   }
   document.getElementById('openBtn').addEventListener('click',tryOpen);
