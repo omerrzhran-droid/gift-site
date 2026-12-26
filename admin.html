@@ -29,7 +29,7 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 </style>
 </head>
 <body>
-<header><h1>💌 لوحة هديتك</h1><p>عبّي البيانات، شوف المعاينة، وبعدين أنشئ رابط الهدية أو نزّل ملفها</p></header>
+<header><h1>💌 لوحة هديتك</h1><p>عبّي البيانات، شوف المعاينة، وبعدين نزّل <b>ملف الهدية</b> — موقع كامل في ملف واحد لحبيبتك ❤️</p></header>
 <main>
 <section class="panel">
   <label>اسمك (المرسل)</label><input id="from" placeholder="مثال: عمر">
@@ -42,8 +42,14 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
   <label>رابط أغنية MP3 (اختياري)</label><input id="music" placeholder="https://.../song.mp3" dir="ltr">
   <label>صور الذكريات</label><input id="photos" type="file" accept="image/*" multiple>
   <div class="thumbs" id="thumbs"></div>
-  <button id="makeLink">🔗 إنشاء رابط الهدية</button>
-  <button id="download" class="alt">⬇️ تنزيل ملف الهدية (HTML واحد، يعمل أوفلاين)</button>
+  <div style="background:#fff0f5;border:2px solid #f3c2d4;border-radius:16px;padding:16px;margin-top:18px">
+    <h3 style="margin:0 0 8px">🎁 موقع الهدية للحبيبة (الأساسي)</h3>
+    <p style="line-height:1.9;margin:0 0 10px">زر التنزيل بينزّل <b>ملف HTML واحد مستقل</b> فيه الصور والأغنية والقلوب والورود والعبارة السرية — زي موقع هدية كامل في ملف. بعد التنزيل عندك طريقتين للتسليم:</p>
+    <p style="line-height:1.9;margin:0">١) <b>واتساب:</b> ارسل الملف نفسه للحبيبة، تفتحو عندها ويشتغل حتى بدون إنترنت.<br>
+    ٢) <b>رابط دائم:</b> اسحب الملف إلى <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> وحيطلع ليك رابط موقع جاهز ترسلو ليها.</p>
+    <button id="download" style="font-size:1.2rem;padding:18px">⬇️ تنزيل ملف الهدية (موقع كامل في ملف واحد)</button>
+  </div>
+  <button id="makeLink" class="alt">🔗 أو إنشاء رابط هدية سريع (بدون تنزيل)</button>
   <p id="status"></p>
   <div id="linkOut" class="hidden"></div>
   <button id="copyLink" class="alt" style="display:none">نسخ الرابط</button>
@@ -133,22 +139,24 @@ function standaloneHtml(d){
   var data=JSON.stringify(d).replace(/</g,'\\u003c');
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
   +'<meta name="viewport" content="width=device-width,initial-scale=1"><title>هدية لك ❤️</title>'
-  +'<style>body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:linear-gradient(160deg,#2b0a1a,#8e1e4f);color:#fff;min-height:100vh}'
+  +'<style>body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:radial-gradient(900px 600px at 50% -10%,#5c0a1e 0,transparent 60%),linear-gradient(180deg,#2b0510,#1a0308 55%,#120207);color:#fff;min-height:100vh}'
   +'.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px;text-align:center}'
   +'.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:24px;padding:28px 20px}'
   +'input{width:100%;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font-size:1.05rem;text-align:center;margin:14px 0;box-sizing:border-box}'
-  +'button{background:linear-gradient(135deg,#ff4d7e,#c2185b);color:#fff;border:2px solid #ffd7e6;padding:14px 34px;border-radius:999px;font-size:1.1rem;cursor:pointer}'
+  +'button{background:linear-gradient(135deg,#ff2e4d,#c9184a);color:#fff;border:2px solid #f6c177;padding:14px 34px;border-radius:999px;font-size:1.1rem;cursor:pointer}'
   +'.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:22px 0}'
   +'.gallery img{width:100%;height:170px;object-fit:cover;border-radius:16px;border:3px solid rgba(255,255,255,.5)}'
   +'.msg{font-size:1.2rem;line-height:2;white-space:pre-wrap;background:rgba(0,0,0,.25);border-radius:18px;padding:20px}'
-  +'.heart{position:fixed;bottom:-40px;animation:rise linear infinite;opacity:.75;pointer-events:none}'
+  +'.heart{position:fixed;bottom:-40px;animation:rise linear infinite;opacity:.8;pointer-events:none}'
+  +'.beat{display:inline-block;font-size:3.4rem;animation:beat 1.4s ease-in-out infinite}@keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.18)}45%{transform:scale(1.05)}}'
+  +'.shake{animation:shake .45s}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}'
   +'@keyframes rise{to{transform:translateY(-115vh) rotate(40deg)}}.hidden{display:none}</style></head><body>'
-  +'<div class="wrap"><div class="card" id="gate"><div style="font-size:2.4rem">🌹</div><h1>عندك هدية خاصة</h1>'
+  +'<div class="wrap"><div class="card" id="gate"><div class="beat">❤️</div><div style="font-size:1.5rem;letter-spacing:.35em">🌹🌹🌹</div><h1>عندك هدية خاصة</h1>'
   +'<p id="gn"></p><input id="pass" placeholder="العبارة السرية"><button id="open">افتحي الهدية ❤️</button><p id="err"></p></div>'
-  +'<div class="card hidden" id="gift"><div style="font-size:2.4rem">💐</div><h1 id="t"></h1><p id="days"></p>'
+  +'<div class="card hidden" id="gift"><div class="beat">❤️</div><div style="font-size:1.5rem;letter-spacing:.35em">🌹💐🌹</div><h1 id="t"></h1><p id="days"></p>'
   +'<div class="gallery" id="g"></div><div class="msg" id="m"></div><p id="sign"></p></div></div>'
   +'<audio id="music" loop></audio><script>var D='+data+';'
-  +'for(var i=0;i<26;i++){var e=document.createElement("div");e.className="heart";e.textContent=["❤️","💖","🌹","💗"][i%4];'
+  +'for(var i=0;i<34;i++){var e=document.createElement("div");e.className="heart";e.textContent=["❤️","🌹","💖","🌹","💗","🌹"][i%6];'
   +'e.style.left=Math.random()*100+"vw";e.style.fontSize=(14+Math.random()*22)+"px";'
   +'e.style.animationDuration=(7+Math.random()*9)+"s";e.style.animationDelay=(-Math.random()*12)+"s";document.body.appendChild(e);}'
   +'document.getElementById("gn").textContent="من "+D.from+" إلى "+D.to;'
@@ -161,7 +169,7 @@ function standaloneHtml(d){
   +'if(D.music){var a=document.getElementById("music");a.src=D.music;a.play().catch(function(){});}}'
   +'if(!D.password)show();else document.getElementById("open").addEventListener("click",function(){'
   +'if(document.getElementById("pass").value.trim()===String(D.password).trim())show();'
-  +'else document.getElementById("err").textContent="العبارة ما صح، جرّبي تاني 💌";});'
+  +'else{document.getElementById("err").textContent="العبارة ما صح، جرّبي تاني 💌";var gt=document.getElementById("gate");gt.classList.remove("shake");void gt.offsetWidth;gt.classList.add("shake");}});'
   +'<\/script></body></html>';
 }
 $('download').addEventListener('click',function(){
@@ -170,7 +178,7 @@ $('download').addEventListener('click',function(){
   var blob=new Blob([standaloneHtml(d)],{type:'text/html'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='هدية-'+d.to+'.html';a.click();URL.revokeObjectURL(a.href);
-  $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ ارسله واتساب، ويفتح عندها بدون إنترنت.</span>';
+  $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ ارسله واتساب كملف، أو اسحبه إلى app.netlify.com/drop عشان يبقى رابط دائم.</span>';
 });
 renderPreview();
 </script>
