@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هدية لك ❤️</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:linear-gradient(160deg,#2b0a1a,#57102e 55%,#8e1e4f);color:#fff;min-height:100vh;overflow-x:hidden}
+body.theme-purple{background:linear-gradient(160deg,#1b0a2e,#3d1160 55%,#6d28a8)}
+body.theme-gold{background:linear-gradient(160deg,#241a05,#57400c 55%,#97731a)}
+body.theme-blue{background:linear-gradient(160deg,#04182e,#0b355e 55%,#14639e)}
+.heart{position:fixed;bottom:-40px;animation:rise linear infinite;opacity:.75;pointer-events:none;z-index:0}
+@keyframes rise{to{transform:translateY(-115vh) rotate(40deg)}}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:28px 18px 60px;text-align:center}
+.card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:24px;padding:28px 20px;backdrop-filter:blur(6px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+h1{font-size:2rem;margin:.2em 0}.names{font-size:1.25rem;color:#ffd7e6}
+input{width:100%;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.25);color:#fff;font-size:1.05rem;text-align:center;margin:14px 0}
+button{background:linear-gradient(135deg,#ff4d7e,#c2185b);color:#fff;border:2px solid #ffd7e6;padding:14px 34px;border-radius:999px;font-size:1.1rem;cursor:pointer}
+.err{color:#ffb3c6;min-height:1.4em}
+.counter{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0}
+.counter div{background:rgba(0,0,0,.3);border-radius:16px;padding:12px 16px;min-width:78px}
+.counter b{display:block;font-size:1.6rem}.counter span{font-size:.85rem;color:#ffd7e6}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:22px 0}
+.gallery img{width:100%;height:170px;object-fit:cover;border-radius:16px;border:3px solid rgba(255,255,255,.5)}
+.msg{font-size:1.2rem;line-height:2;white-space:pre-wrap;background:rgba(0,0,0,.25);border-radius:18px;padding:20px}
+.hidden{display:none}.rose{font-size:2.4rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="gate">
+    <div class="rose">🌹</div>
+    <h1>عندك هدية خاصة</h1>
+    <p class="names" id="gateNames"></p>
+    <p>اكتبي العبارة السرية عشان تفتحي الهدية</p>
+    <input id="pass" type="text" placeholder="العبارة السرية" autocomplete="off">
+    <button id="openBtn">افتحي الهدية ❤️</button>
+    <p class="err" id="err"></p>
+  </div>
+  <div class="card hidden" id="gift">
+    <div class="rose">💐</div>
+    <h1 id="title"></h1>
+    <p class="names" id="names"></p>
+    <div class="counter" id="counter"></div>
+    <div class="gallery" id="gallery"></div>
+    <div class="msg" id="msg"></div>
+    <p id="sign" style="margin-top:22px;font-size:1.1rem"></p>
+  </div>
+</div>
+<audio id="music" loop></audio>
+<script>
+'use strict';
+var DATA = window.__GIFT_DATA__ || null;
+function b64ToBytes(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var bin=atob(s),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+async function decodeData(str){
+  var bytes=b64ToBytes(str);
+  if(bytes[0]===0x1f&&bytes[1]===0x8b&&window.DecompressionStream){
+    var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function daysCounter(start){
+  var diff=Math.max(0,Date.now()-new Date(start+'T00:00:00').getTime());
+  var d=Math.floor(diff/86400000),h=Math.floor(diff/3600000)%24,m=Math.floor(diff/60000)%60,s=Math.floor(diff/1000)%60;
+  return [[d,'يوم'],[h,'ساعة'],[m,'دقيقة'],[s,'ثانية']];
+}
+function renderCounter(){
+  if(!DATA||!DATA.start)return;
+  document.getElementById('counter').innerHTML=daysCounter(DATA.start).map(function(x){
+    return '<div><b>'+x[0]+'</b><span>'+x[1]+' من الحب</span></div>';}).join('');
+}
+function spawnHearts(){
+  var icons=['❤️','💖','🌹','💗','✨'];
+  for(var i=0;i<26;i++){var el=document.createElement('div');el.className='heart';
+    el.textContent=icons[i%icons.length];el.style.left=(Math.random()*100)+'vw';
+    el.style.fontSize=(14+Math.random()*22)+'px';el.style.animationDuration=(7+Math.random()*9)+'s';
+    el.style.animationDelay=(-Math.random()*12)+'s';document.body.appendChild(el);}
+}
+function showGift(){
+  document.getElementById('gate').classList.add('hidden');
+  document.getElementById('gift').classList.remove('hidden');
+  document.getElementById('title').textContent='إلى '+(DATA.to||'حبيبتي')+' ❤️';
+  document.getElementById('names').textContent=(DATA.from||'')+' ❤️ '+(DATA.to||'');
+  document.getElementById('msg').textContent=DATA.message||'';
+  document.getElementById('sign').textContent='— من '+(DATA.from||'');
+  var g=document.getElementById('gallery');
+  (DATA.photos||[]).forEach(function(src){var img=document.createElement('img');img.src=src;img.alt='ذكرى';g.appendChild(img);});
+  renderCounter();setInterval(renderCounter,1000);
+  if(DATA.music){var a=document.getElementById('music');a.src=DATA.music;a.play().catch(function(){});}
+}
+async function init(){
+  spawnHearts();
+  if(!DATA){
+    var m=location.hash.match(/data=([^&]+)/);
+    if(!m){document.getElementById('err').textContent='الرابط ناقص، اطلبي رابط الهدية من جديد.';return;}
+    try{DATA=await decodeData(decodeURIComponent(m[1]));}
+    catch(e){document.getElementById('err').textContent='تعذّرت قراءة الهدية من الرابط.';return;}
+  }
+  if(DATA.theme)document.body.className='theme-'+DATA.theme;
+  document.getElementById('gateNames').textContent='من '+(DATA.from||'')+' إلى '+(DATA.to||'');
+  if(!DATA.password){showGift();return;}
+  function tryOpen(){
+    var v=document.getElementById('pass').value.trim();
+    if(v===String(DATA.password).trim())showGift();
+    else document.getElementById('err').textContent='العبارة ما صح، جرّبي تاني 💌';
+  }
+  document.getElementById('openBtn').addEventListener('click',tryOpen);
+  document.getElementById('pass').addEventListener('keydown',function(e){if(e.key==='Enter')tryOpen();});
+}
+init();
+</script>
+</body>
+</html>
