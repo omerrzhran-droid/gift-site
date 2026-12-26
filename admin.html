@@ -26,12 +26,33 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 #preview.theme-blue{background:linear-gradient(160deg,#0b355e,#14639e)}
 #preview img{width:110px;height:110px;object-fit:cover;border-radius:14px;margin:5px;border:3px solid rgba(255,255,255,.5)}
 #pvMsg{white-space:pre-wrap;line-height:1.9;background:rgba(0,0,0,.25);border-radius:14px;padding:14px}
+.hidden{display:none!important}
+.gateWrap{max-width:520px;margin:36px auto;padding:0 18px}
+.modal{position:fixed;inset:0;background:rgba(43,5,16,.72);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modalCard{background:#fff;border-radius:22px;padding:26px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#newPassValue{font-size:1.35rem;font-weight:800;text-align:center;direction:ltr;letter-spacing:.06em;background:#fff0f5}
+.note{line-height:1.9;color:#7a3350;font-size:.95rem}
 </style>
 </head>
 <body>
 <header><h1>💌 لوحة هديتك</h1><p>عبّي البيانات، شوف المعاينة، وبعدين نزّل <b>ملف الهدية</b> — موقع كامل في ملف واحد لحبيبتك ❤️</p></header>
-<main>
+<div class="gateWrap" id="adminGate">
+<section class="panel" style="text-align:center">
+  <div style="font-size:2.6rem">🔐</div>
+  <h2 id="gateTitle">كلمة سر الأدمن</h2>
+  <p class="note" id="gateText"></p>
+  <div id="loginBox" class="hidden">
+    <label>كلمة سر الأدمن الخاصة بيك</label>
+    <input id="loginPass" type="password" autocomplete="current-password" placeholder="كلمة السر الاستلمتها من البائع">
+    <button id="loginBtn">فتح لوحة الأدمن 🔓</button>
+  </div>
+  <p id="gateStatus"></p>
+  <p class="note">رابط الأدمن دا خاص بيك إنت بس، وكلمة سره مختلفة عن أي عميل تاني. ما تشارك الرابط ولا كلمة السر مع زول.</p>
+</section>
+</div>
+<main id="adminMain" class="hidden">
 <section class="panel">
+  <p class="note">🔐 إنت داخل برابط الأدمن الخاص بيك وبكلمة سرك الخاصة — مختلفة عن أي عميل تاني. عبّي البيانات تحت وولّد موقع الهدية لحبيبتك.</p>
   <label>اسمك (المرسل)</label><input id="from" placeholder="مثال: عمر">
   <label>اسم الحبيبة / المستلم</label><input id="to" placeholder="مثال: داليا">
   <label>رسالتك</label><textarea id="message" placeholder="اكتب كلام من قلبك..."></textarea>
@@ -69,6 +90,49 @@ button.alt{background:#fff;color:#c2185b;border:2px solid #c2185b}
 'use strict';
 var photos=[];
 function $(id){return document.getElementById(id);}
+
+/*CLIENT-PASS-LOGIC-START*/
+function fallbackHash(str){var h1=0xdeadbeef,h2=0x41c6ce57;
+  for(var i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);
+    h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0');}
+async function fingerprintPassword(pw){
+  var input='gift-admin-client:'+String(pw).trim();
+  if(typeof crypto!=='undefined'&&crypto.subtle&&crypto.subtle.digest){
+    var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input));
+    return Array.prototype.map.call(new Uint8Array(buf),
+      function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  return fallbackHash(input)+fallbackHash('x:'+input);
+}
+function parseAdminFragment(hash){
+  var m=String(hash||'').match(/[#&]k=([0-9a-f]{16,64})/i);
+  return m?m[1].toLowerCase():null;
+}
+async function verifyClientPassword(pw,fingerprint){
+  if(!fingerprint)return false;
+  return (await fingerprintPassword(pw))===String(fingerprint).toLowerCase();
+}
+/*CLIENT-PASS-LOGIC-END*/
+function unlockAdmin(){$('adminGate').classList.add('hidden');$('adminMain').classList.remove('hidden');renderPreview();}
+var clientFingerprint=parseAdminFragment(location.hash);
+function initGate(){
+  if(!clientFingerprint){
+    $('gateTitle').textContent='⚠️ الرابط ناقص';
+    $('gateText').innerHTML='رابط الأدمن دا ما فيهو بصمة عميل، فما بيفتح.<br>اطلب من البائع <b>رابط الأدمن الخاص بيك</b> وكلمة سرك، وافتح الرابط زي ما وصلك بالضبط.';
+    return;
+  }
+  $('gateTitle').textContent='🔐 ادخل كلمة سر الأدمن';
+  $('gateText').textContent='ادخل كلمة السر الاستلمتها من البائع مع الرابط دا. كل عميل عندو كلمة سر مختلفة، وكلمة سر عميل تاني ما حتفتح رابطك.';
+  $('loginBox').classList.remove('hidden');
+}
+$('loginBtn').addEventListener('click',async function(){
+  if(await verifyClientPassword($('loginPass').value,clientFingerprint)){unlockAdmin();}
+  else{$('gateStatus').innerHTML='<span class="warn">كلمة السر ما صح. اتأكد إنك كاتب كلمة السر الاستلمتها من البائع مع الرابط دا بالضبط.</span>';}
+});
+$('loginPass').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click();});
 function collect(){return{from:$('from').value.trim(),to:$('to').value.trim(),message:$('message').value,
   start:$('start').value,password:$('password').value.trim(),theme:$('theme').value,
   music:$('music').value.trim(),photos:photos};}
@@ -172,7 +236,7 @@ function standaloneHtml(d){
   +'else{document.getElementById("err").textContent="العبارة ما صح، جرّبي تاني 💌";var gt=document.getElementById("gate");gt.classList.remove("shake");void gt.offsetWidth;gt.classList.add("shake");}});'
   +'<\/script></body></html>';
 }
-$('download').addEventListener('click',function(){
+$('download').addEventListener('click',async function(){
   var d=collect();
   if(!d.from||!d.to){$('status').innerHTML='<span class="warn">اكتب اسمك واسم المستلم أولاً</span>';return;}
   var blob=new Blob([standaloneHtml(d)],{type:'text/html'});
@@ -180,7 +244,7 @@ $('download').addEventListener('click',function(){
   a.download='هدية-'+d.to+'.html';a.click();URL.revokeObjectURL(a.href);
   $('status').innerHTML='<span class="ok">نزّل ملف الهدية ✅ ارسله واتساب كملف، أو اسحبه إلى app.netlify.com/drop عشان يبقى رابط دائم.</span>';
 });
-renderPreview();
+initGate();
 </script>
 </body>
 </html>
